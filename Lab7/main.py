@@ -1,49 +1,48 @@
-
-import logging
+# Імпортуємо вбудований модуль os для отримання змінних середовища
 import os
+# Імпортуємо Path для визначення точного шляху до файлу .env
+from pathlib import Path
 
+# Імпортуємо бібліотеку pyTelegramBotAPI для роботи з Telegram API
+import telebot
+# Імпортуємо функцію load_dotenv для зчитування даних із файлу .env
 from dotenv import load_dotenv
-from telegram import Update
-from telegram.ext import (
-    ApplicationBuilder,
-    CommandHandler,
-    MessageHandler,
-    ContextTypes,
-    filters,
-)
 
-load_dotenv()
+# Завантажуємо змінні з файлу .env, який лежить в одній папці з main.py
+load_dotenv(Path(__file__).with_name(".env"))
 
+# Зчитуємо секретний токен бота за назвою змінної BOT_TOKEN
 TOKEN = os.getenv("BOT_TOKEN")
 
+# Створюємо об'єкт бота, передаючи йому зчитаний токен
+bot = telebot.TeleBot(TOKEN)
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Привіт! Я Echo Bot. Надішли мені повідомлення!"
+
+# Декоратор: вказує, що функція start спрацьовує на команду /start
+@bot.message_handler(commands=["start"])
+def start(message):
+    # Відправляємо вітання у чат користувача за його ID (message.chat.id)
+    bot.send_message(
+        message.chat.id,
+        "Привіт! Напиши мені повідомлення, а я його продублюю.",
     )
 
 
-async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text
-    await update.message.reply_text(text)
+# Декоратор: перехоплює будь-які звичайні текстові повідомлення від користувача
+@bot.message_handler(content_types=["text"])
+def echo(message):
+    # Повертаємо отриманий текст (message.text) назад у той самий чат
+    bot.send_message(message.chat.id, message.text)
 
 
+# Головна функція, яка відповідає за запуск бота
 def main():
-    if not TOKEN:
-        raise ValueError("Токен не знайдено у файлі .env")
-
-    logging.basicConfig(level=logging.INFO)
-
-    app = ApplicationBuilder().token(TOKEN).build()
-
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(
-        MessageHandler(filters.TEXT & ~filters.COMMAND, echo)
-    )
-
-    print("Бот запущений!")
-    app.run_polling()
+    # Виводимо повідомлення в консоль PyCharm для перевірки роботи
+    print("Бот запущений...")
+    # Запускаємо нескінченне опитування серверів Telegram на нові повідомлення
+    bot.infinity_polling()
 
 
+# Точка входу: код виконається лише при прямому запуску файлу main.py
 if __name__ == "__main__":
     main()
